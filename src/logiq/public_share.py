@@ -33,7 +33,14 @@ def init():
     con.close()
 
 
+ALLOWED_SCOPES = ("fleet",)  # the public page only renders fleet-wide stats
+
+
 def create_token(user_id: str, scope: str = "fleet", target_id: str | None = None, ttl_days: int = 365) -> str:
+    if scope not in ALLOWED_SCOPES:
+        raise ValueError(f"unsupported share scope {scope!r}; allowed: {', '.join(ALLOWED_SCOPES)}")
+    ttl_days = max(1, min(int(ttl_days), 365))
+    target_id = None  # fleet scope has no target; never store a caller-chosen id
     init()
     tok = secrets.token_urlsafe(16)
     expires = int(time.time()) + ttl_days * 24 * 3600
@@ -59,11 +66,17 @@ def resolve(token: str) -> dict | None:
     return dict(r)
 
 
-def revoke(token: str):
+def revoke(token: str, user_id: str) -> bool:
+    """Revoke a token. Only its owner can; returns False if nothing was revoked."""
+    init()
     con = get_conn()
-    con.execute("UPDATE share_tokens SET revoked = 1 WHERE token = ?", (token,))
+    cur = con.execute(
+        "UPDATE share_tokens SET revoked = 1 WHERE token = ? AND user_id = ?", (token, user_id)
+    )
     con.commit()
+    changed = cur.rowcount > 0
     con.close()
+    return changed
 
 
 def list_for_user(user_id: str) -> list[dict]:

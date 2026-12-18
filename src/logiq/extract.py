@@ -29,6 +29,41 @@ EV_ARMED = 10
 EV_DISARMED = 11
 
 
+
+def _counter_events(series: dict) -> int:
+    """Total events from cumulative counters.
+
+    ArduPilot's VIBE clip fields (and MAVLink VIBRATION.clipping_*) are running
+    counters, not per-message events. Summing every sample inflates the total
+    by orders of magnitude. For each counter we add the positive increments,
+    and when a counter goes down (reboot / reset) we add the new value.
+    """
+    total = 0
+    for vals in series.values():
+        prev = None
+        for v in vals:
+            if v is None:
+                continue
+            if prev is None:
+                total += 0          # first sample is the baseline
+            elif v >= prev:
+                total += v - prev
+            else:
+                total += v          # counter reset
+            prev = v
+    return int(total)
+
+
+def _count_transitions(modes: list) -> int:
+    """Number of actual mode changes (consecutive duplicates are not changes)."""
+    changes = 0
+    prev = None
+    for m in modes:
+        if prev is not None and m != prev:
+            changes += 1
+        prev = m
+    return changes
+
 def _percentiles(arr: list[float]) -> tuple[float, float, float, float, float] | tuple[None, None, None, None, None]:
     """Return (min, max, mean, median, p95) — or all None if empty."""
     if not arr:
@@ -113,7 +148,7 @@ def _extract_dataflash(mlog, feats: dict) -> None:
     vibe_x: list[float] = []
     vibe_y: list[float] = []
     vibe_z: list[float] = []
-    vibe_clip: list[int] = []
+    vibe_clip: dict[str, list] = {}
 
     rcout: defaultdict[int, list[int]] = defaultdict(list)
     esc_rpm: defaultdict[int, list[float]] = defaultdict(list)
@@ -201,8 +236,11 @@ def _extract_dataflash(mlog, feats: dict) -> None:
             if d.get("VibeX") is not None: vibe_x.append(d["VibeX"])
             if d.get("VibeY") is not None: vibe_y.append(d["VibeY"])
             if d.get("VibeZ") is not None: vibe_z.append(d["VibeZ"])
-            tot = sum(d.get(k, 0) or 0 for k in ("Clip0", "Clip1", "Clip2"))
-            vibe_clip.append(tot)
+            for k in ("Clip0", "Clip1", "Clip2"):
+                if d.get(k) is not None:
+                    vibe_clip.setdefault(k, []).append(d[k])
+            if d.get("Clip") is not None:  # newer firmware: one Clip counter per IMU
+                vibe_clip.setdefault(f"Clip@{d.get('IMU', 0)}", []).append(d["Clip"])
             continue
         if t == "RCOU":
             for i in range(1, 9):
@@ -245,7 +283,7 @@ def _extract_dataflash(mlog, feats: dict) -> None:
     feats["is_simulation"] = sim_msgs > 0
     feats["firmware"] = firmware
     feats["duration_s"] = round((last_t_us - first_t_us) / 1e6, 1) if first_t_us and last_t_us else None
-    feats["mode_changes"] = len(modes)
+    feats["mode_changes"] = _count_transitions(modes)
     feats["unique_modes"] = sorted(set(modes))
     feats["arming_events"] = arming_events
     feats["disarming_events"] = disarming_events
@@ -269,7 +307,7 @@ def _extract_dataflash(mlog, feats: dict) -> None:
     _stats("vibe_x", vibe_x, feats)
     _stats("vibe_y", vibe_y, feats)
     _stats("vibe_z", vibe_z, feats)
-    feats["clip_events_total"] = sum(vibe_clip) if vibe_clip else 0
+    feats["clip_events_total"] = _counter_events(vibe_clip)
 
     # RCOU motor balance
     motor_means = [sum(a)/len(a) for a in rcout.values() if len(a) > 50]
@@ -371,7 +409,7 @@ def _extract_telemetry(mlog, feats: dict) -> None:
     vibe_x: list[float] = []
     vibe_y: list[float] = []
     vibe_z: list[float] = []
-    vibe_clip: list[int] = []
+    vibe_clip: dict[str, list] = {}
 
     servo: defaultdict[int, list[int]] = defaultdict(list)
     statustexts: list[str] = []
@@ -469,8 +507,9 @@ def _extract_telemetry(mlog, feats: dict) -> None:
             if d.get("vibration_x") is not None: vibe_x.append(d["vibration_x"])
             if d.get("vibration_y") is not None: vibe_y.append(d["vibration_y"])
             if d.get("vibration_z") is not None: vibe_z.append(d["vibration_z"])
-            tot = sum(d.get(k, 0) or 0 for k in ("clipping_0", "clipping_1", "clipping_2"))
-            vibe_clip.append(tot)
+            for k in ("clipping_0", "clipping_1", "clipping_2"):
+                if d.get(k) is not None:
+                    vibe_clip.setdefault(k, []).append(d[k])
             continue
         if t == "SERVO_OUTPUT_RAW":
             for i in range(1, 9):
@@ -488,7 +527,7 @@ def _extract_telemetry(mlog, feats: dict) -> None:
     feats["is_simulation"] = False  # tlog has no SIM marker; assume real
     feats["firmware"] = firmware
     feats["duration_s"] = round((last_t_us - first_t_us) / 1e6, 1) if first_t_us and last_t_us else None
-    feats["mode_changes"] = len(modes)
+    feats["mode_changes"] = _count_transitions(modes)
     feats["unique_modes"] = sorted(set(modes))
     feats["arming_events"] = (1 if armed_seen else 0) + max(0, armed_changes - 1) // 2
     feats["disarming_events"] = max(0, armed_changes - 1) // 2
@@ -521,7 +560,7 @@ def _extract_telemetry(mlog, feats: dict) -> None:
     _stats("vibe_x", vibe_x, feats)
     _stats("vibe_y", vibe_y, feats)
     _stats("vibe_z", vibe_z, feats)
-    feats["clip_events_total"] = sum(vibe_clip) if vibe_clip else 0
+    feats["clip_events_total"] = _counter_events(vibe_clip)
 
     # servo motor balance
     motor_means = [sum(a)/len(a) for a in servo.values() if len(a) > 30]

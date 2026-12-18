@@ -78,6 +78,13 @@ py -m logiq.api
 # open http://127.0.0.1:8765
 ```
 
+## Security settings
+
+- `POST /api/upload` needs a logged-in user; the flight goes into that user's own fleet. Uploads are capped (`LOGIQ_MAX_UPLOAD_MB`, default 200) and removed if they cannot be parsed.
+- For a private single-user install you can allow anonymous uploads with `LOGIQ_ALLOW_ANON_UPLOAD=1`. Do not set this on a public server.
+- Public share links only support `scope=fleet`; only the token's owner can revoke it.
+- `clip_events_total` counts increments of the cumulative VIBE clip counters (resets handled). Numbers reported before 2026-12 summed every sample and were far too high.
+
 ## What's next (priority order)
 
 1. **Label dataset**: Manually tag 30-50 flights {ok / bad-tune / vibration / crash / gps-loss} → train supervised classifier

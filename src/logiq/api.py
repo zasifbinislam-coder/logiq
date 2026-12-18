@@ -735,7 +735,10 @@ class ShareCreate(BaseModel):
 def share_create(p: ShareCreate, user=Depends(current_user)):
     if not user:
         raise HTTPException(401, "login required")
-    tok = share_mod.create_token(user["id"], p.scope, p.target_id, p.ttl_days)
+    try:
+        tok = share_mod.create_token(user["id"], p.scope, p.target_id, p.ttl_days)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
     return {"token": tok, "url": f"/p/{tok}"}
 
 
@@ -750,7 +753,8 @@ def share_list(user=Depends(current_user)):
 def share_revoke(token: str, user=Depends(current_user)):
     if not user:
         raise HTTPException(401, "login required")
-    share_mod.revoke(token)
+    if not share_mod.revoke(token, user["id"]):
+        raise HTTPException(404, "share token not found")
     return {"ok": True}
 
 
@@ -775,8 +779,9 @@ def public_view(token: str):
         WHERE u.id = ? AND a.is_anomaly = 1
     """, (info["user_id"],)).fetchone()
     con.close()
-    name = (user_row["display_name"] or user_row["email"]) if user_row else "Pilot"
-    org = (user_row["organization"] or "") if user_row else ""
+    import html as _html
+    name = _html.escape((user_row["display_name"] or user_row["email"]) if user_row else "Pilot")
+    org = _html.escape((user_row["organization"] or "") if user_row else "")
     hrs = (fleet["hrs"] or 0) if fleet else 0
     html = f"""<!DOCTYPE html><html><head><meta charset=utf-8><title>LogIQ — {name}</title>
 <style>body{{font-family:system-ui,sans-serif;margin:0;background:#f4f6f9;color:#1a1a1a;}}
@@ -1059,25 +1064,51 @@ def trends():
     }
 
 
+MAX_UPLOAD_MB = float(os.environ.get("LOGIQ_MAX_UPLOAD_MB", "200"))
+# Set LOGIQ_ALLOW_ANON_UPLOAD=1 only for a private, single-user local install.
+ALLOW_ANON_UPLOAD = os.environ.get("LOGIQ_ALLOW_ANON_UPLOAD") == "1"
+
+
 @app.post("/api/upload")
-async def upload(file: UploadFile = File(...)):
-    """Accept a .bin or .tlog upload, parse it, write to DB, return flight id."""
-    suffix = Path(file.filename).suffix.lower()
+async def upload(file: UploadFile = File(...), user=Depends(current_user)):
+    """Accept a .bin or .tlog upload, parse it, write to DB, return flight id.
+
+    Requires login (the flight is stored in the caller's own fleet). The file is
+    streamed to disk with a size cap and removed again if it cannot be parsed.
+    """
+    if not user and not ALLOW_ANON_UPLOAD:
+        raise HTTPException(401, "login required")
+    name = Path(file.filename or "").name
+    suffix = Path(name).suffix.lower()
     if suffix not in (".bin", ".tlog"):
         raise HTTPException(400, "Only .bin and .tlog files accepted")
 
     fid = str(uuid.uuid4())
     saved = UPLOADS_DIR / f"{fid}{suffix}"
-    content = await file.read()
-    saved.write_bytes(content)
-
+    limit = int(MAX_UPLOAD_MB * 1024 * 1024)
+    written = 0
     try:
-        feats = extract_features(saved)
-    except Exception as e:
-        raise HTTPException(500, f"parse failed: {e}")
-
-    if feats.get("parse_error"):
-        raise HTTPException(400, f"parse error: {feats['parse_error']}")
+        with open(saved, "wb") as out:
+            while True:
+                chunk = await file.read(1024 * 1024)
+                if not chunk:
+                    break
+                written += len(chunk)
+                if written > limit:
+                    raise HTTPException(413, f"file larger than {MAX_UPLOAD_MB:g} MB")
+                out.write(chunk)
+        try:
+            feats = extract_features(saved)
+        except Exception as e:
+            raise HTTPException(500, f"parse failed: {e}")
+        if feats.get("parse_error"):
+            raise HTTPException(400, f"parse error: {feats['parse_error']}")
+        if not feats.get("duration_s"):
+            raise HTTPException(400, "no flight data found in this file")
+    except BaseException:
+        saved.unlink(missing_ok=True)
+        raise
+    file.filename = name
 
     bucket = folder_label(str(saved))
     if bucket == "OTHER":
@@ -1086,12 +1117,15 @@ async def upload(file: UploadFile = File(...)):
 
     con = get_conn()
     # ensure fleet + airframe
-    fleet_row = con.execute("SELECT id FROM fleets LIMIT 1").fetchone()
-    if not fleet_row:
-        from logiq.db import upsert_fleet
-        fleet_id = upsert_fleet(con)
+    if user and user.get("fleet_id"):
+        fleet_id = user["fleet_id"]          # the caller's own fleet
     else:
-        fleet_id = fleet_row["id"]
+        fleet_row = con.execute("SELECT id FROM fleets LIMIT 1").fetchone()
+        if not fleet_row:
+            from logiq.db import upsert_fleet
+            fleet_id = upsert_fleet(con)
+        else:
+            fleet_id = fleet_row["id"]
     af_id = upsert_airframe(con, fleet_id, bucket)
 
     con.execute(
