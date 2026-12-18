@@ -117,7 +117,7 @@ CREATE TABLE anomalies (
   flight_id UUID REFERENCES flights(id),
   detected_at TIMESTAMPTZ,
   score NUMERIC,
-  reasons JSONB           -- ["vibe_z_p95=37", "clip_events=45238"]
+  reasons JSONB           -- ["vibe_z_p95=37", "clip_events=<n>"]
 );
 ```
 

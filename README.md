@@ -45,9 +45,9 @@ short_description: AI flight log analytics for ArduPilot
 
 ## Top real findings (auto-detected by the model)
 
-1. **2021-08-17 QUADROTOR near-crash:** 45,238 IMU clips + 71.9° roll tracking error
+1. **2021-08-17 QUADROTOR near-crash:** heavy IMU clipping + 71.9° roll tracking error (old count summed cumulative counters, so it is too high; recompute with the fixed extractor before quoting)
 2. **2023-02-02 QUADROTOR vibration failure:** VIBE Z = 37.4 m/s² (>30 = DANGER)
-3. **2024-05-21 ADSB:** 241,189 IMU clips in 13 minutes + GPS HDOP = 35
+3. **2024-05-21 ADSB:** heavy IMU clipping in 13 minutes + GPS HDOP = 35 (old count summed cumulative counters, so it is too high; recompute with the fixed extractor before quoting)
 4. **ADSB drift over time:** vibration baseline 0.31 → current 3.47 m/s² (z=6.03) — undetectable from any single flight
 
 ## Run it

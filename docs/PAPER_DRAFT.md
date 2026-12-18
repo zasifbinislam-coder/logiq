@@ -153,7 +153,7 @@ values into human-readable diagnostics:
 
 ```
 VIBE Z p95 = 37.4  →  "VIBE Z p95=37.4 (DANGER >30)"
-clip_events = 241189 →  "IMU clipping=241,189 (severe saturation)"
+clip_events = <recompute> →  "IMU clipping=<n> (severe saturation)"   [TODO: 241,189 was a sum of cumulative counters; recompute]
 roll_err_p95 = 71.9  →  "Roll tracking err p95=71.9° (CRASH-LEVEL)"
 ```
 
@@ -193,7 +193,7 @@ and lack telemetry depth for the model to flag them).
 A 65-second QUADROTOR flight on 2021-08-17 was flagged with the maximum
 diagnostic severity:
 
-- **45,238 IMU clip events** (300+/second mean rate — total saturation)
+- **IMU clip events: [TODO recompute]** (earlier figure of 45,238 summed cumulative counters and is not valid)
 - **Roll tracking error p95 = 71.9°** (commanded vs achieved roll)
 - 5 ERR messages
 - VIBE Z = 12.4 m/s² (below typical alarm thresholds in isolation)

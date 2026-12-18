@@ -76,7 +76,7 @@ UAV commercial operators in Bangladesh and South Asia today:
 | Logs analyzed | 575 across 4.6 years |
 | Flight time | 29.3 hours |
 | Anomalies flagged | 68 (11.8%) |
-| **Real crash auto-detected** | 2021-08-17: 45K IMU clips + 71.9° roll error |
+| **Real crash auto-detected** | 2021-08-17: severe IMU clipping + 71.9° roll error (clip count being recomputed) |
 | **Vibration failure** | 2023-02-02: VIBE Z = 37 m/s² (DANGER) |
 | **Predictive drift alert** | ADSB airframe vibration up 11× over 4 years (z=6.03) |
 | Time to first verdict | <10 seconds on a laptop |
