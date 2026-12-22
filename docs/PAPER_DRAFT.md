@@ -1,7 +1,7 @@
 # Cross-Airframe Anomaly Detection in Multi-Rotor UAV Telemetry Using Lightweight Ensemble Models and Per-Class Baselining
 
 **Authors:** Zasif Bin Islam¹, Md. Monjurul Hasan², Md. Mosharraf Hossain², M. Moshiul Hoque²
-¹Diligite Ltd., R&D Division, Bangladesh
+¹Zirkite, Dhaka, Bangladesh
 ²Department of CSE, Chittagong University of Engineering and Technology (CUET), Bangladesh
 
 **Target venue:** IEEE Aerospace Conference 2027 (Big Sky, MT) — submission deadline October 2026
@@ -76,7 +76,7 @@ LogIQ is positioned as the open-source, real-data, multi-airframe analogue.
 ## 3. Dataset
 
 The dataset comprises **575 successfully-parsed flight logs** collected from a
-mixed UAV fleet operated by Diligite Ltd. and CUET researchers between
+mixed UAV fleet operated by the first author and CUET researchers between
 2021-08-15 and 2026-04-20:
 
 | Format          | Count | Total bytes | Avg msg/log |

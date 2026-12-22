@@ -1,6 +1,6 @@
 # LogIQ — Pitch Deck
 
-*Speaker: Zasif Bin Islam · R&D Specialist, Diligite Ltd. · Bangladesh*
+*Speaker: Zasif Bin Islam · Founder, Zirkite · Bangladesh*
 *Deck version: 0.0.2 · Updated 2026-05-19*
 
 ---
@@ -146,7 +146,7 @@ We're looking for:
 
 ## Slide 11 — Why me
 
-- **R&D Specialist, Diligite Ltd.** — actively shipping UAV products
+- **Founder, Zirkite** — actively shipping UAV products
 - **Co-investigator, FireGuard CUET project** (BDT 34 lakh ICT Innovation Fund, 18 months)
 - **1430+ real flight logs** on disk across 9+ ArduPilot airframes — best test dataset in BD
 - **Built LogIQ MVP in one day** — proves shipping velocity
@@ -158,8 +158,8 @@ We're looking for:
 
 **Zasif Bin Islam**
 zasifbinislam@gmail.com
-Diligite Ltd., R&D Division
-Chittagong, Bangladesh
+Zirkite
+Dhaka, Bangladesh
 
 📞 +880-XXXX-XXXXXX
 🌐 logiq.app (coming soon)

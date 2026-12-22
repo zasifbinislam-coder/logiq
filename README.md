@@ -12,7 +12,7 @@ short_description: AI flight log analytics for ArduPilot
 # LogIQ — AI Flight Log Analytics for ArduPilot
 
 **Status:** v0.0.1 — Full MVP, web app live (Day 1: 2026-05-19)
-**Owner:** Zasif Bin Islam (Diligite Ltd. R&D)
+**Owner:** Zasif Bin Islam (Zirkite)
 **Stack:** Python · pymavlink · pandas · scikit-learn · SQLite · FastAPI · Plotly · HTML/JS
 
 ## What's built

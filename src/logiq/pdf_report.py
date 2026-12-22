@@ -78,7 +78,7 @@ def build_pdf(verdict: dict) -> bytes:
     c.setFont("Helvetica", 9)
     c.drawString(margin, H - 19 * mm, f"Generated {datetime.now().strftime('%Y-%m-%d %H:%M')}")
     c.drawRightString(W - margin, H - 14 * mm, "https://logiq.app")
-    c.drawRightString(W - margin, H - 19 * mm, "Diligite Ltd. R&D")
+    c.drawRightString(W - margin, H - 19 * mm, "Zirkite")
 
     y = H - 38 * mm
 
