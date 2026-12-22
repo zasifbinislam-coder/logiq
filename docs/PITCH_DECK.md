@@ -118,7 +118,7 @@ Cost to operate (Vercel + Railway + Backblaze + domain): **~$27/month**. Profita
 - 🌾 **DAE agricultural drone subsidy 2024** → expected 5,000+ spray drones deployed by 2027.
 - 🇮🇳🇵🇰🇲🇲 South Asia uses ArduPilot dominantly (vs PX4 in West) — LogIQ's first focus.
 - **First-mover advantage**: no Bangladesh-localized drone tool exists today.
-- **CUET partnership** (Prof. Moshiul Hoque) — academic credibility + paper publication.
+- **CUET partnership** — academic credibility + paper publication.
 
 ---
 
