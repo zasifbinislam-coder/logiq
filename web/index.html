@@ -1963,6 +1963,10 @@ async function loadLeaderboardTab() {
 async function loadWeatherTab() {
   const data = await fetchJson("/api/weather/correlation");
   const s = data.summary;
+  if (!s.n) {
+    document.getElementById("weather-summary").textContent = currentLang === "bn" ? "Ekhono kono flight nai. Flight log upload korle weather correlation dekhabe." : "No flights yet. Upload a flight log to see the weather correlation.";
+    return;
+  }
   document.getElementById("weather-summary").innerHTML = `
     <div style="background:var(--card); border-radius:12px; padding:18px; box-shadow:var(--shadow);">
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:12px;">
